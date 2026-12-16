@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'sha256-f7GNVKfr9eYRwtEBEp7qfU8/p09EiiA1T0MRzXMQB9I='; base-uri 'none'; form-action 'none'">
+<title>双场景连接测试</title>
+<link rel="icon" href="data:,">
+<style>
+:root{font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#192d42;background:#f8f6f0;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{margin:0}main{max-width:550px;margin:auto;padding:22px 18px 36px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:24px;line-height:1.3;letter-spacing:-.04em;margin:0}header span{font-size:13px;color:#695638;white-space:nowrap}
+p{margin:0}#hint{background:#192f48;color:#fff4db;border-radius:14px;padding:13px 16px;min-height:76px;margin:14px 0 8px;display:flex;align-items:center}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center}thead th{padding:7px 0}thead th:first-child{width:39%}th:first-child{text-align:left}
+time,.size{font-weight:400;display:block;line-height:1.4;font-size:12px;color:#705f44}td,th{padding:6px 0}tr{border-bottom:1px solid #e4ddd0}
+tbody th{font-size:15px;font-weight:500}tbody tr.top th{font-size:16px;font-weight:650}tbody tr.top td{font-weight:600}
+tbody tr.top{border-top:1px solid #cabaa0}tbody tr:not(.top) th{color:#455464;padding-left:10px}
+td{font-size:15px}td span{display:block;font-size:12px;font-weight:400}td[data-result=pass]{color:#106049}td[data-result=fail]{color:#a1392b}
+tfoot{font-weight:600}tfoot td,tfoot th{padding:9px 0}tfoot tr{border:0}
+nav{display:flex;gap:10px;margin:4px 0 10px}button{flex:1;min-height:48px;font:600 16px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;border:1px solid #244463;color:#1d3954;background:transparent;border-radius:25px;padding:9px 6px}
+button.primary{background:#1b3754;color:white}button:disabled{opacity:.65;cursor:wait}
+button:focus-visible,summary:focus-visible{outline:3px solid #a17138;outline-offset:2px}
+.note,details{color:#575b61;font-size:13px}.note{margin-bottom:6px}summary{cursor:pointer;padding:9px 0;color:#253e58;font-size:14px}details p{margin:0 0 10px}details div{border-top:1px solid #d6cebd;padding:9px 0;white-space:pre-line;line-height:1.8}
+@media(max-width:365px){main{padding-inline:12px}h1{font-size:21px}header span{font-size:12px}td,tbody th{font-size:14px}}
+@media(max-height:710px){main{padding-top:12px}td,th{padding-block:4px}#hint{min-height:64px;margin:9px 0 4px;padding:9px 13px}}
+</style>
+</head>
+<body><main>
+<header><h1>双场景连接测试</h1><span>每轮约 3.33 MB</span></header>
+<p id="hint" role="status" aria-live="polite">页面已到达，等待检测程序启动。若一直停在这里，请截图。</p>
+<table aria-label="两种网络下的场景加载时间">
+<thead><tr><th>竖屏模拟</th><th>Wi-Fi<time id="time-wifi"></time></th><th>5G<time id="time-cell"></time></th></tr></thead>
+<tbody>
+<tr class="top"><th scope="row">场景 A<span class="size">1.48 MB</span></th><td>—</td><td>—</td></tr>
+<tr><th scope="row">主体 3 张</th><td>—</td><td>—</td></tr>
+<tr><th scope="row">挂件 5 张</th><td>—</td><td>—</td></tr>
+<tr class="top"><th scope="row">场景 B<span class="size">1.85 MB</span></th><td>—</td><td>—</td></tr>
+<tr><th scope="row">主体 3 张</th><td>—</td><td>—</td></tr>
+<tr><th scope="row">挂件 5 张</th><td>—</td><td>—</td></tr>
+</tbody>
+<tfoot><tr><th scope="row">成功图片</th><td id="done-wifi">—</td><td id="done-cell">—</td></tr></tfoot>
+</table>
+<nav><button type="button" id="wifi" disabled>测 Wi-Fi</button><button type="button" id="cell" disabled>测 5G</button></nav>
+<p class="note">手动选择当前网络。每轮依次检测两个场景，请保持页面在前台。结果仅在本页显示，刷新会丢失。</p>
+<details><summary>查看每张图片的耗时与失败原因</summary>
+<p>每轮下载 16 张合成图。先并行检查 3 张主体图，再并行检查 5 张挂件。单张限时 15 秒，不自动重试。主体失败时跳过该组挂件，继续下一个场景。</p>
+<p>计时包括下载、校验和解码。场景总时间按实际等待计算，不把并行下载逐张相加。单张超过 12 秒会标为慢。数据不包含登录、存档、动画或绘制。</p>
+<section id="history">还没有记录。</section>
+</details>
+</main><script>'use strict';
+const assets=[{"file":"w1-1.webp","bytes":463690,"width":863,"height":1823,"sha256":"d0ef062342c6eb5b10c49e2d0d0a722a448fe3218f184a33d8fa02fba8f2d320"},{"file":"w1-2.webp","bytes":601146,"width":1059,"height":1465,"sha256":"9876599d9e73bd9878047dcdcc3b1f3738b537d118d0ae19f7c5c259759ffa99"},{"file":"w1-3.webp","bytes":165038,"width":592,"height":1000,"sha256":"42cd137b79bc7c9c76694d5dbf58e6f13dc3f2cd763d6c28cf837f39f2de55f6"},{"file":"w1-4.webp","bytes":41202,"width":195,"height":390,"sha256":"9e4902b942e9ec60c33c8dce5e05e4d21571491e185c36490a2301f92e08c8bd"},{"file":"w1-5.webp","bytes":53676,"width":390,"height":322,"sha256":"52fbbdb65dfa0c5fa3d4c4d818954cd0b7d3d34b19d81cee7dee733580ebe60a"},{"file":"w1-6.webp","bytes":46898,"width":251,"height":390,"sha256":"204d406a69b8c3193607cd047b5c4de17149a4ae9db556aca7a5dcd5dfceb52f"},{"file":"w1-7.webp","bytes":61778,"width":311,"height":390,"sha256":"07e4d581e3f8555659c4793981dddc473e0dd3714d6d825b9edcb962dc73ac2a"},{"file":"w1-8.webp","bytes":42352,"width":223,"height":390,"sha256":"5fe650c2b834c7e559b65c96b8b2402058f06eaafc0c32ea3276128db010cda0"},{"file":"w2-1.webp","bytes":593880,"width":911,"height":1727,"sha256":"1971b5f4b08e29b9471e0c6cb8a026e8c9cdfb2e2ec1b3b41a39b87b2fc9987c"},{"file":"w2-2.webp","bytes":722748,"width":1078,"height":1435,"sha256":"68e79e1da8fff788546d159dd7012e23e115ef26b1d14c878eb5891f2f097591"},{"file":"w2-3.webp","bytes":85724,"width":377,"height":471,"sha256":"cd3c04a5ab17b53e2515a3ea0c857cc89f32c1a24adb802f533f22772e6e97a9"},{"file":"w2-4.webp","bytes":117678,"width":462,"height":452,"sha256":"12b5ef16f1068e5de744a11d1df074bb612f9c55c72d33125be3e3a9abd6613b"},{"file":"w2-5.webp","bytes":88762,"width":374,"height":467,"sha256":"c2b41050bdb467d031a8746ae76ed747e08fab8765a99bf38575c2d25244544f"},{"file":"w2-6.webp","bytes":83232,"width":377,"height":469,"sha256":"b2a5b6e606036eddc129b338ccecbd6bf80d55fd981a535ac81bb1dfaa8ad842"},{"file":"w2-7.webp","bytes":63754,"width":363,"height":473,"sha256":"db15c05585a44fc2bca4652c39748e45a639c7a1f902fc58755e4d999647daa5"},{"file":"w2-8.webp","bytes":93484,"width":388,"height":476,"sha256":"891232a833af229e70ed7952f48ad24d726babe899d49f20628731fa5e6c9db4"}];
+const $=id=>document.getElementById(id);
+const hint=$('hint'), rows=document.querySelector('tbody').rows;
+const nets=[{key:'wifi',name:'Wi-Fi'},{key:'cell',name:'5G'}];
+const finished=[false,false],runs=[0,0], names=['背景','树体','树顶','挂件 1','挂件 2','挂件 3','挂件 4','挂件 5'];
+const sec=ms=>(ms/1000).toFixed(2)+' 秒';
+const set=(elem,text,status='')=>{
+  elem.textContent=text;
+  if(status)elem.dataset.result=status;
+  else delete elem.dataset.result;
+};
+const targets=()=>nets.map(n=>$(n.key));
+function buttons(busy){
+  targets().forEach((button,i)=>{
+    button.disabled=busy;
+    button.textContent=(runs[i]?'重测 ':'测 ')+nets[i].name;
+    button.classList.toggle('primary',(!finished[0]&&!i)||(finished[0]&&!finished[1]&&i===1));
+  });
+}
+let active=null;
+function interrupt(){
+  if(active){active.hidden=true;active.stop.abort()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+window.addEventListener('pagehide',interrupt);
+async function load(asset,index,run){
+  const from=performance.now(), controller=new AbortController();
+  let deadline,stop,objectURL,received,verified;
+  const guard=new Promise((_,reject)=>{
+    stop=()=>{controller.abort();reject(new Error('已中断'))};
+    run.stop.signal.addEventListener('abort',stop,{once:true});
+    deadline=setTimeout(()=>{controller.abort();reject(new Error('超时'))},15000);
+  });
+  async function check(){
+    const response=await fetch('./'+asset.file+'?check='+run.sequence,{
+      signal:controller.signal,cache:'no-store',credentials:'omit',
+      mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer'
+    });
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const bytes=await response.arrayBuffer();
+    received=performance.now();
+    if(bytes.byteLength!==asset.bytes)throw new Error('大小不符');
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    if(controller.signal.aborted)return;
+    const digest=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+    if(digest!==asset.sha256)throw new Error('校验不符');
+    verified=performance.now();
+    const image=new Image();
+    objectURL=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+    image.src=objectURL;
+    try{await image.decode()}catch{throw new Error('解码失败')}
+    if(image.naturalWidth!==asset.width||image.naturalHeight!==asset.height)throw new Error('尺寸不符');
+  }
+  let error='';
+  try{await Promise.race([check(),guard])}
+  catch(e){
+    error=run.hidden?'已中断':controller.signal.aborted?'超时':
+      /^(HTTP [0-9]{3}|大小不符|校验不符|解码失败|尺寸不符)$/.test(e.message)?e.message:'未连接';
+  }finally{
+    clearTimeout(deadline);
+    run.stop.signal.removeEventListener('abort',stop);
+    if(objectURL)URL.revokeObjectURL(objectURL);
+  }
+  const end=performance.now();
+  return {index,error,ms:end-from,download:received-from,decode:end-verified};
+}
+function addHistory(run){
+  if(!runs[0]&&!runs[1])$('history').textContent='';
+  const lines=[run.name+' · '+run.at+(run.hidden?' · 测试中断':'')];
+  for(const [i,list] of run.results.entries()){
+    lines.push('场景 '+(i?'B':'A'));
+    for(const row of list){
+      const detail=row.error || (sec(row.ms)+(row.ms>12000?' · 慢':'')+'（下载 '+sec(row.download)+'，解码 '+sec(row.decode)+'）');
+      lines.push(names[row.index]+'　'+detail);
+    }
+    if(list.length===3)lines.push('挂件未测');
+  }
+  const box=document.createElement('div');
+  box.textContent=lines.join('\n');
+  $('history').prepend(box);
+}
+async function start(i){
+  if(active||document.hidden)return;
+  const col=i+1;
+  const run={...nets[i],at:new Date().toLocaleTimeString('en-GB',{hour12:false}),sequence:2*runs[i]+col,
+    results:[],hidden:false,stop:new AbortController()};
+  active=run;buttons(true);
+  const done=$('done-'+run.key);
+  $('time-'+run.key).textContent=run.at;
+  for(const row of rows)set(row.cells[col],'—');
+  set(done,'0 / 16');
+  let good=0,slow=0;
+  try{
+    for(let w=0;w<2&&!run.hidden;w++){
+      const letter=w?'B':'A',base=w*3,data=[],scene=rows[base].cells[col],begin=performance.now();
+      run.results.push(data);set(scene,'检测中…');
+      for(let group=0;group<2&&!run.hidden;group++){
+        const label=group?'挂件':'主体',cell=rows[base+1+group].cells[col];
+        const files=assets.slice(w*8+(group?3:0),w*8+(group?8:3));
+        const t=performance.now();
+        hint.textContent=run.name+' · 场景 '+letter+'，正在检查'+label+'。请先不要切换网络。';
+        set(cell,'等待…');
+        const batch=await Promise.all(files.map((f,j)=>load(f,j+(group?3:0),run).then(result=>{
+          if(!result.error){good++;if(result.ms>12000)slow++}
+          set(done,good+' / 16');return result;
+        })));
+        data.push(...batch);
+        if(run.hidden)break;
+        const failures=batch.filter(r=>r.error);
+        set(cell,failures.length?failures[0].error:sec(performance.now()-t),failures.length?'fail':'pass');
+        if(failures.length&&!group){set(rows[base+2].cells[col],'未测');break}
+      }
+      const count=data.filter(r=>!r.error).length;
+      set(scene,run.hidden?'已中断':count===8?sec(performance.now()-begin):count+' / 8',!run.hidden&&count===8?'pass':'fail');
+    }
+    addHistory(run);
+    runs[i]++;
+    finished[i]=!run.hidden;
+    const complete=!run.hidden&&good===16;
+    set(done,run.hidden?'已中断':good+' / 16'+(slow?' · 慢 '+slow:''),complete?'pass':'fail');
+    if(run.hidden)hint.textContent='页面离开前台，本列已中断。请回到对应网络重测这一列。';
+    else if(finished[0]&&finished[1])hint.textContent='两列已完成。请截图，再保持 5G 关闭标签并重开同一网址。';
+    else if(i===0)hint.textContent='关掉 Wi-Fi，确认顶部显示 5G，回本页点「测 5G」。不要刷新。';
+    else hint.textContent='5G 已测完。可先截图，再切回 Wi-Fi 点「测 Wi-Fi」。';
+  }catch{
+    set(done,'已中断','fail');
+    hint.textContent='本轮没有完成。请检查当前网络后再试。';
+  }finally{active=null;buttons(false)}
+}
+if(!window.crypto?.subtle || !window.AbortController)hint.textContent='请在新版浏览器使用 HTTPS 打开本页。';
+else{
+  hint.textContent='先关闭 VPN，连接 Wi-Fi 后点「测 Wi-Fi」。测完再切 5G，不要刷新。';
+  buttons(false);targets().forEach((b,i)=>b.onclick=()=>start(i));
+}</script></body></html>
