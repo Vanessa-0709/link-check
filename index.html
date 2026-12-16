@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-QAbPlSXTscJqzrmcDCsKrKX6sI2KomnTvSXEi/IfFc4=';connect-src 'self';img-src data: blob:;style-src 'unsafe-inline';form-action 'none';base-uri 'none'">
+<title>网页连接测试</title><link rel="icon" href="data:,">
+<style>
+body{font:16px/1.6 -apple-system,BlinkMacSystemFont,sans-serif;padding:20px 14px;max-width:480px;margin:auto;background:#faf8f3;color:#13253f}h1{font-size:25px}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{text-align:center;padding:12px 0;border-bottom:1px solid #d2d5d5;font-size:15px}td[data-ok=true]{color:#086a49}td[data-ok=false]{color:#af382a}small{color:#505d66}button{font:inherit;background:#182e4b;color:white;border:0;border-radius:26px;width:100%;margin-top:20px;padding:13px 0}button:disabled{opacity:.6}#hint{min-height:52px}
+</style></head><body>
+<h1>网页连接测试</h1>
+<p id="hint" role="status">网页已到达，等待检测程序启动。长时间停在这里请记录。</p>
+<table><thead><tr><th>本网站</th><th>Wi-Fi</th><th>5G</th></tr></thead>
+<tbody><tr><th>小网页</th><td>—</td><td>—</td></tr><tr><th>数据文件</th><td>—</td><td>—</td></tr><tr><th>测试图</th><td>—</td><td>—</td></tr></tbody></table>
+<button id="go" disabled>准备中</button>
+<p><small>只从本站下载测试数据和生成的色彩图，检查文件完整性，结果仅显示在本页。请自行确认手机网络。若首次或重新打开时网页本身加载失败，请单独记录。</small></p>
+<script>'use strict';
+const expected={"data.bin":"4e869d55a71a2cbfd4b1de0570bd2ae9106af4eea769a9d519c2696f9d1126c9","sample.png":"610e4f7c9b5584c66a076acebcdea54aa802b1b1d2515f99a8dd66cd1b0e60f3"};
+const go=document.getElementById('go'),hint=document.getElementById('hint');
+let col=0,running=false;
+async function readFile(name,cell) {
+ const t=performance.now(),ctrl=new AbortController();
+ let timer;
+ const deadline=new Promise((_,fail)=>{timer=setTimeout(()=>{ctrl.abort();fail(new Error('超时'))},15000)});
+ const get=async()=>{
+   const res=await fetch('./'+name+'?check='+(col+1),{mode:'same-origin',credentials:'omit',signal:ctrl.signal,redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+   if(!res.ok)throw new Error('HTTP '+res.status);
+   if(name==='index.html'){
+     if(!(await res.text()).includes('<title>网页连接测试</title>'))throw new Error('网页不符');
+     return;
+   }
+   const bytes=await res.arrayBuffer();
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+   if(digest!==expected[name])throw new Error('文件不符');
+   if(name==='sample.png'){
+     const image=new Image(),link=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+     try{image.src=link;await image.decode();if(image.naturalWidth!==300||image.naturalHeight!==171)throw new Error()}
+     catch{throw new Error('解码失败')}
+     finally{URL.revokeObjectURL(link)}
+   }
+ };
+ try{
+   await Promise.race([deadline,get()]);
+   cell.dataset.ok='true';cell.textContent=((performance.now()-t)/1000).toFixed(2)+' 秒';
+ }catch(e){
+   cell.dataset.ok='false';
+   cell.textContent=ctrl.signal.aborted?'超时':/^(HTTP [0-9]{3}|网页不符|文件不符|解码失败)$/.test(e.message)?e.message:'未完成';
+ }finally{clearTimeout(timer)}
+}
+hint.textContent='先连接 Wi-Fi，再点下方按钮。';
+go.disabled=false;go.textContent='测 Wi-Fi';
+go.onclick=async()=>{
+ if(running||col>=2)return;
+ running=true;go.disabled=true;
+ hint.textContent='请保持当前网络，等待结果。';
+ const names=['index.html','data.bin','sample.png'];
+ await Promise.all(names.map((name,k)=>readFile(name,document.querySelector('tbody').rows[k].cells[col+1])));
+ col++;running=false;
+ if(col===1){
+  hint.textContent='关掉 Wi-Fi，看到 5G 后回本页，先不要刷新。';
+  go.disabled=false;go.textContent='测 5G';
+ }else{
+  hint.textContent='请截图保存两列，再用 5G 关闭页面重开原网址，确认能否独立打开。';
+  go.hidden=true;
+ }
+};</script></body></html>
